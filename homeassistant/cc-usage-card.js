@@ -135,6 +135,9 @@ class CCUsageCard extends HTMLElement {
 
     const data = this._items(now);
     const parts = [];
+    // no update for 30 min (or never) = invalid data: no percentage, only a red "!"
+    const stale = !!data && (data.updated === null || now - data.updated > 30 * 60000);
+    if (stale) data.items = [{label: 'CC', pct: 100, color: RED, bad: true}];
     if (!data) {
       parts.push(`<span class="warn">Sensor ${this._config.entity} indisponível</span>`);
     } else {
@@ -142,7 +145,7 @@ class CCUsageCard extends HTMLElement {
         const p = clamp(it.pct);
         parts.push(`<span class="it"><span class="lbl">${it.label}</span>
           <span class="gauge"><span class="fill" style="width:${p}%;background:${it.color}"></span>
-            <span class="pct">${Math.round(p)}%</span></span>
+            <span class="pct">${it.bad ? '!' : Math.round(p) + '%'}</span></span>
           ${it.delta ? `<span class="dl" style="color:${it.color}">${it.delta}</span>` : ''}</span>`);
       }
       const dsId = this._config.deepseek_entity;
@@ -156,8 +159,7 @@ class CCUsageCard extends HTMLElement {
         parts.push(`<span class="it"><span class="ds">${icon}</span>
           <span class="bal" style="color:${color}">$${bal.toFixed(2)}</span></span>`);
       }
-      if (data.updated !== null && now - data.updated > 30 * 60000)
-        parts.push(`<span class="warn">⚠</span>`);
+      if (stale) parts.push(`<span class="warn" style="color:${RED}">dado desatualizado</span>`);
     }
 
     this.shadowRoot.innerHTML = `

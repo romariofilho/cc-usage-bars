@@ -65,6 +65,10 @@ sem
 {%- if a.get('semana_opus_pct') not in [none, '', 'None'] %}{% set partes = partes + [item(dia(a.get('semana_opus_renova_em')) ~ 'O', a.get('semana_opus_pct'), cor_ritmo(a.get('semana_opus_pct'), a.get('semana_opus_renova_em')))] %}{% endif -%}
 {%- if a.get('semana_sonnet_pct') not in [none, '', 'None'] %}{% set partes = partes + [item(dia(a.get('semana_sonnet_renova_em')) ~ 'S', a.get('semana_sonnet_pct'), cor_ritmo(a.get('semana_sonnet_pct'), a.get('semana_sonnet_renova_em')))] %}{% endif -%}
 {%- if a.get('extra_ativo') in [true, 'True'] %}{% set partes = partes + [item('ext', a.get('extra_pct'), cor_faixa(a.get('extra_pct')))] %}{% endif -%}
+{#- dado velho (sem atualizar ha mais de 30 min) = invalido: nada de percentual, so um ! vermelho -#}
+{%- set upd = as_datetime(a.get('atualizado_em')) if a.get('atualizado_em') else none -%}
+{%- set velho = (upd is none) or (now() - upd).total_seconds() > 1800 -%}
+{%- if velho %}{% set partes = ['<code>CC</code>&nbsp;<b><font color="' ~ VERMELHO ~ '">❗ dado desatualizado</font></b>'] %}{% endif -%}
 {%- set ds = states('sensor.deepseek_saldo') -%}
 {%- if is_number(ds) -%}
 {#- saldo DeepSeek: vermelho < $1 (ou conta indisponivel), amarelo < $2 -#}
@@ -72,5 +76,4 @@ sem
                  else (AMARELO if ds | float < 2 else '') -%}
 {%- set partes = partes + ['<code>DS</code>&nbsp;' ~ ('<font color="' ~ cor_ds ~ '">' if cor_ds else '') ~ '<b>$' ~ ('%.2f' | format(ds | float)) ~ '</b>' ~ ('</font>' if cor_ds else '')] -%}
 {%- endif -%}
-{%- set upd = as_datetime(a.get('atualizado_em')) if a.get('atualizado_em') else none -%}
-<center>{{ '<h2>' if grande else '' }}{{ partes | join(' · ') }}{{ ' <font color="#E5A50A">⚠</font>' if upd and (now() - upd).total_seconds() > 1800 else '' }}{{ '</h2>' if grande else '' }}</center>
+<center>{{ '<h2>' if grande else '' }}{{ partes | join(' · ') }}{{ '</h2>' if grande else '' }}</center>

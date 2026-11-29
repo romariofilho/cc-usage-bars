@@ -186,9 +186,12 @@ class Indicator extends PanelMenu.Button {
         const d = this._data;
         const stale = d && d.updatedMs !== null && now - d.updatedMs > this._cfg.staleMinutes * 60000;
 
-        if (!d) {
-            this._setItem(this._sessionItem, {label: 'CC', pct: 0, color: DIM, delta: ''});
-            this._sessionItem.pct.text = this._error ? '⚠' : '…';
+        if (!d || stale) {
+            // no data, or data too old to be true: never show a percentage, only a red "!"
+            const bad = stale || this._error;
+            this._setItem(this._sessionItem, {label: 'CC', pct: bad ? 100 : 0, color: bad ? RED : DIM, delta: ''});
+            this._sessionItem.pct.text = bad ? '!' : '…';
+            this._box.opacity = 255;
             this._weekItem.box.visible = false;
             this._sep.visible = false;
         } else {
@@ -197,7 +200,7 @@ class Indicator extends PanelMenu.Button {
             this._sep.visible = d.weekPct !== null;
             if (d.weekPct !== null)
                 this._setItem(this._weekItem, this._weekView(d.weekPct, d.weekResets, now));
-            this._box.opacity = stale ? 110 : 255;
+            this._box.opacity = 255;
         }
 
         const bal = d?.balance ?? null;
@@ -212,12 +215,12 @@ class Indicator extends PanelMenu.Button {
 
         const fmt = ms => ms === null ? '?' : new Date(ms).toLocaleString(undefined,
             {weekday: 'short', hour: '2-digit', minute: '2-digit'});
-        this._lines.session.label.text = d ? `Sessão (5 h): ${Math.round(d.sessionPct)}% · renova ${fmt(d.sessionResets)}` : 'Sessão (5 h): —';
-        this._lines.week.label.text = d && d.weekPct !== null
+        this._lines.session.label.text = d && !stale ? `Sessão (5 h): ${Math.round(d.sessionPct)}% · renova ${fmt(d.sessionResets)}` : 'Sessão (5 h): —';
+        this._lines.week.label.text = d && !stale && d.weekPct !== null
             ? `Semana (7 d): ${Math.round(d.weekPct)}% · renova ${fmt(d.weekResets)}` : 'Semana (7 d): —';
-        this._lines.plan.label.text = d ? `Plano: ${d.plan || '?'}` : 'Plano: —';
+        this._lines.plan.label.text = d && !stale ? `Plano: ${d.plan || '?'}` : 'Plano: —';
         this._lines.updated.label.text = d && d.updatedMs !== null
-            ? `Atualizado: ${new Date(d.updatedMs).toLocaleTimeString()}${this._remote ? '  ☁ via Nabu Casa' : ''}${stale ? '  ⚠ desatualizado' : ''}` : 'Atualizado: —';
+            ? `Atualizado: ${new Date(d.updatedMs).toLocaleTimeString()}${this._remote ? '  ☁ via Nabu Casa' : ''}${stale ? '  ❗ DESATUALIZADO: dado inválido, o coletor no HA parou (refazer o login OAuth)' : ''}` : 'Atualizado: —';
         this._lines.error.visible = !!this._error;
         this._lines.error.label.text = this._error ? `⚠ ${this._error}` : '';
     }

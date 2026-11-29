@@ -120,8 +120,8 @@ Setup: enable packages in `configuration.yaml` (`homeassistant: packages: !inclu
 copy the package, reload *Template entities* and *Automations*, then add the card from
 `homeassistant/card.yaml` (day names are a list at the top of the template). The DeepSeek
 balance is colored 🔴 < $1 · 🟡 < $2, and the package notifies once when it drops below $1
-(edit the `notify.notify` action to your service). If no update arrives for 30 min the card
-shows ⚠.
+(edit the `notify.notify` action to your service). If no update arrives for 30 min the data is
+invalid: the card drops the percentages and shows a red `!`.
 
 ## 3. GNOME Shell top-panel bars (optional)
 
@@ -154,7 +154,7 @@ return the sensor values.)
 
 Errors show in the extension's menu and in `journalctl --user -b | grep cc-usage-bars`.
 
-The bars dim when the sensor has not updated for `staleMinutes` (30).
+When the sensor has not updated for `staleMinutes` (30) the data is invalid: the panel shows a single red `!` gauge instead of percentages.
 
 Developing: `extension.js` is a thin loader that re-imports `impl.js` with a fresh `?v=` on every
 `enable()`, so after editing `impl.js` a `gnome-extensions disable … && gnome-extensions enable …`
